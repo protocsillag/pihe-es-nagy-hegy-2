@@ -1,17 +1,25 @@
 /* Fuji: a rabbit has fallen off the moon. A bell turns day into night whenever a child likes, and each has its own ways. */
 import { G, UI, Sound, cheer, plant, seeWay, sleep, A, Store } from './common.js';
+import { item, take, roller, gusts, pusher, wall } from '../high.js';
+const nf = (g, ...k) => k.filter(x => g.has(x)).length, KIT = ['helmet', 'ropeF2', 'gloves'], FOOD = ['rice', 'pail', 'gleaf'], close = (g, re) => g.ents.filter(e => re.test(e.id) && !e.gone).sort((a, b) => Math.hypot(a.px - g.hero.x, a.pz - g.hero.y) - Math.hypot(b.px - g.hero.x, b.pz - g.hero.y))[0];
+/* a stamp burnt into the walking stick */
+const stamp = async (g, n) => { g.flag('st' + n); Sound.fx('drum'); UI.reward2('stick:' + nf(g, 'st1', 'st2', 'st3')); await sleep(900); await cheer(g); await g.say('fz4'); }, tray = g => [['stick:' + nf(g, 'st1', 'st2', 'st3'), g.has('stick')]];
 const day = g => !g.has('night'), night = g => g.has('night'), hour = g => g.has('night') ? 21.6 : 10.5, flip2 = (g, n) => Sound.music(n ? 'dusk' : 'fuji'), when = f => g => !f(g);
 /* walkways that are only there by day or only by night: x, rows from y0 to y1 */
 const way = (id, spr, f, x, y0, y1, dx = () => 0) => Array.from({ length: y1 - y0 + 1 }, (_, i) => ({ id: id + i, under: 1, keep: 1, solid: false, spr, x: x + dx(i), y: y0 + i, w: 1, h: 1, deck: .1, lift: spr === 'lily' ? -.12 : -.02, turn: spr === 'lily' ? i * 1.7 : 0, hide: when(f) })), wide = (...a) => [...way(...a), ...way(a[0] + 'b', a[1], a[2], a[3] + 1, ...a.slice(4))];
 export const FUJI = {
-  id: 'fuji', v: 2, name: ['Fudzsi', 'Fuji'], height: '3776 m', line: 'k_fuji', start: 'spring', order: ['spring', 'pond', 'bamboo', 'clouds', 'ftop'], tint: '#ff9fc4', win: ['win_fuji'], ride: 'sakura', gear: [],
+  id: 'fuji', v: 3, name: ['Fudzsi', 'Fuji'], height: '3776 m', line: 'k_fuji', start: 'spring', order: ['spring', 'pond', 'bamboo', 'zigzag', 'chains', 'clouds', 'hut', 'ftop'], tint: '#ff9fc4', win: ['win_fuji'], ride: 'sakura', far: ['#4f7d6a', '#6a8fa8', '#8fa6cc'], gear: [],
+  migrate(st) { const o = ['spring', 'pond', 'bamboo']; if (!o.includes(st.map)) { st.map = 'zigzag'; st.x = st.y = null; } for (const k of ['bow', 'lantern', 'home', 'won', 'seen_clouds', 'seen_ftop']) delete st.flags[k]; if (st.rails) delete st.rails.clouds; },
   train: g => g.has('tsuki') && !g.has('home') ? [['tsuki', 'tsuki', .95]] : [], swarm: g => g.has('lantern') && night(g) ? 'lantern' : null,
   goals: [
     { done: g => g.has('met'), map: 'spring', to: 'tsuki', hint: 'way' }, { done: g => g.has('bell'), map: 'spring', to: 'monkey', hint: 'fa3' },
     { done: g => g.has('pond'), map: 'pond', to: 'shore', hint: 'fd1' }, { done: g => g.has('caught'), map: 'bamboo', to: 'tanuki', hint: 'fe2' },
-    { done: g => g.has('bow'), map: 'clouds', to: 'bank0', hint: 'fd3' }, { done: g => g.has('home'), map: 'ftop', to: 'altar', hint: 'fg1' }, { done: g => g.has('won'), map: 'ftop', to: 'pole', hint: 'way' },
+    { done: g => g.has('stick'), map: 'zigzag', to: 'hana', hint: 'way' }, { done: g => g.has('st1'), map: 'zigzag', to: 'hana', hint: 'fz3' }, { done: g => g.has('st2'), map: 'zigzag', to: 'station2', hint: 'fz5' },
+    { done: g => KIT.every(k => g.has(k)), map: 'chains', to: g => !g.has('ropeF2') && g.has('helmet') && g.has('gloves') ? g.ents.find(e => e.id === (g.has('bf') ? 'ropeF2' : 'bf')) : close(g, /^(helmet|gloves|maze)$/), hint: 'fl1' }, { done: g => g.has('wallF1'), map: 'chains', to: 'wallF1', hint: 'fl2' },
+    { done: g => g.has('bow'), map: 'clouds', to: 'bank0', hint: 'fd3' }, { done: g => g.has('askmochi'), map: 'hut', to: 'momo', hint: 'way' }, { done: g => FOOD.every(k => g.has(k)), map: 'hut', to: g => close(g, /^(rice|pail|gleaf)$/), hint: 'hu_2' }, { done: g => g.has('st3'), map: 'hut', to: 'momo', hint: 'hu_3' }, { done: g => g.has('wallF2'), map: 'hut', to: 'wallF2', hint: 'hu_5' },
+    { done: g => g.has('home'), map: 'ftop', to: 'altar', hint: 'fg1' }, { done: g => g.has('won'), map: 'ftop', to: 'pole', hint: 'way' },
   ],
-  extra: [{ id: 'r1', pic: 'sled', say: 'rideend' }, { id: 'r2', pic: 'starpad', say: 'rd3' }, { id: 'r3', pic: 'garland:on', say: 'rd5' }, { id: 'moonpic', pic: 'moonbig', say: 'fg4' }],
+  extra: [{ id: 'edel', pic: 'edelweiss', say: 'cl2' }, { id: 'edel3', pic: 'medal', say: 'cl10' }, { id: 'mochi', pic: 'mochi', say: 'hu_4' }, { id: 'r1', pic: 'sled', say: 'rideend' }, { id: 'r2', pic: 'starpad', say: 'rd3' }, { id: 'r3', pic: 'garland:on', say: 'rd5' }, { id: 'moonpic', pic: 'moonbig', say: 'fg4' }],
   async opening(g) { if (g.kid && !g.kid.met) await g.say('dot1', 'dot2', 'dot3', 'dot4'); },
   maps: {
     spring: {
@@ -134,6 +142,71 @@ export const FUJI = {
       },
       fixed: [{ id: 'tanuki', free: 1, flat: 1, npc: 'tanuki', spr: g => day(g) && !g.has('caught') ? 'statue' : 'tanuki', x: 9, y: 9, w: 1, h: 1, tall: 1.4, hide: g => g.has('caught'), tick(e, dt, g) { if (day(g)) e.actor = null; else if (e.obj) e.actor = e.obj.actor; A.flee(e, dt, { v: 5.6, see: 4.6, home: [2, 7.2, 15, 6.6], still: day, can: day, catch: 1.35 }); if (e.obj) e.obj.rotation.y = e.fc; if (night(g) && e.puffed) e.puffed = 0; e.stam = 1; }, act: async g => { if (night(g)) return g.say('fe2'); const e = g.ents.find(q => q.id === 'tanuki'); g.pan(e.px, e.pz, { d: 5 }); Sound.fx('knock'); e.shake = 1; await sleep(800); A.flipT = 0; await A.flip(true); g.partner = e; await sleep(500); await g.say('fe3'); Sound.fx('open'); g.burst(e.px, e.py + .8, e.pz, ['#fff', '#ffe169'], 40, 1); g.stick(e); g.flag('caught'); await cheer(g); } }],
     },
+    zigzag: {
+      land: 'lava', slope: .3, music: 'fuji', flip: 1, onflip: flip2, hour: g => night(g) ? 21.6 : 14, cloud: .5, weather: [['dust', 40], ['none', 30]], async intro(g) { await g.say('fz1'); }, tray,
+      rows: [
+        '########XX#########',
+        '########,,#########',
+        '#####r.,,,.r#######',
+        '###..*.,,..S..r.###',
+        '##......,,+.....###',
+        '#t.r..,,,....f.t###',
+        '##..,,,,.....####t#',
+        '#..,,,....#########',
+        '#..,,..r.t#########',
+        '##.,,,.........r###',
+        '##r.,,,,,,......t##',
+        '###...r..,,,,,...##',
+        '####t......,,,,..##',
+        '#########t...,,,.##',
+        '##########.r..,,.##',
+        '###t.....r...,,,.##',
+        '##.r.....,,,,,,.r##',
+        '#t...,,,,,,,,...*##',
+        '##..,,,,....r..t###',
+        '##..,,..r..N...####',
+        '###..,,,..,+..t####',
+        '####t..,,,,..######',
+        '########EE#########',
+      ],
+      ents: {
+        N: { id: 'hana', npc: 'crane', w: 2, spr: 'crane', act: async g => { if (!g.has('stick')) { await g.say('fz2'); g.flag('stick'); UI.reward2('stick'); Sound.fx('wow'); await cheer(g); } if (g.has('st1')) return g.say('fz5'); await g.say('fz3'); if (!await g.mini('shadow', { who: ['crane', 'monkey', 'tsuki', 'tanuki', 'frog', 'owl', 'lamb'], rounds: Store.big ? 4 : 3 })) return; await stamp(g, 1); setTimeout(() => g.hint(), 300); } },
+        S: { id: 'station2', icon: 'paw', w: 2, spr: g => g.has('st2') ? 'stamp:on' : 'stamp', tall: 1.4, size: 1.1, pic: 'stamp:on', say: 'fz4', fun: 'f_bell', fx: 'bell', can: g => !g.has('st2'), act: async g => { g.stick(g.ents.find(e => e.id === 'station2')); if (!g.has('stick')) { await g.say('way'); return void setTimeout(() => g.hint(), 200); } await g.say('fz5'); if (!await g.mini('simon', { rounds: Store.big ? [3, 4, 5] : [2, 3], bells: true, bg: 'bells' })) return; await stamp(g, 2); } },
+      },
+      fixed: [roller(4.5, 5, 21, 'rockRed', { every: 3.4, say: 'fz1', dust: '#d9a48f', bits: ['#8a5058', '#c98a74'] }), roller(8.5, 9, 21, 'rockRed', { every: 4.6, say: 'fz1', dust: '#d9a48f', bits: ['#8a5058', '#c98a74'] }), roller(13.5, 9, 20, 'rockRed', { every: 4, say: 'fz1', dust: '#d9a48f', bits: ['#8a5058', '#c98a74'] })],
+    },
+    chains: {
+      land: 'lava', cliff: 6, slope: .22, music: 'ridge', flip: 1, onflip: flip2, hour: g => night(g) ? 21.6 : 15.5, cloud: .45, upAt: [8, 5], weather: [['dust', 40], ['none', 40]], async intro(g) { await g.say('fl1'); },
+      tray: g => [['helmet', g.has('helmet')], ['iRope', g.has('ropeF2')], ['gloves', g.has('gloves')]],
+      rows: [
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '####r...,,...r#####',
+        '###.....,,......###',
+        '##..*..,,,,...f..##',
+        '#t...,,,..,,,...t##',
+        '##..,,.....,,....##',
+        '##.,,...f...,,..r##',
+        '#..v..........v...#',
+        '#..v....r.....v...#',
+        '#..v..........v...#',
+        '##t#..,,...,,.#t###',
+        '##....,,,.,,,...###',
+        '#t..r...,,,....*.##',
+        '##......,,..r....##',
+        '###f....,,,.....t##',
+        '####t..,,,,..t#####',
+        '########EE#########',
+      ],
+      ents: {},
+      fixed: [wall('wallF1', 8, 6, 'clouds', { need: g => KIT.every(k => g.has(k)), before: g => g.say('fl2'), wall: { look: 'lava', pitches: ['phase', 'stones', 'phase'], seed: 12 } }),
+        item('helmet', 'helmet', 4, 18), ...pusher('bf', 5, 13, [[3, 13]], 'red'), item('ropeF2', 'iRope', 1, 13),
+        { id: 'maze', icon: 'paw', spr: 'sign:?', x: 13, y: 13, w: 1, h: 1, tall: 1.5, solid: true, hide: g => g.has('mazeok'), act: async g => { await g.say('fl3'); if (!await g.mini('route', { look: 'red', rounds: Store.big ? 3 : 2 })) return; Sound.fx('open'); g.st.flags.mazeok = true; g.flag('mazeok'); g.burst(14.5, g.hy + .5, 13, ['#ffe169', '#fff'], 40, 1); await cheer(g); } }, { id: 'mazeplug', under: 1, keep: 1, solid: false, deck: .1, lift: 0, x: 14, y: 13, w: 1, h: 1, spr: 'plugstone:red', hide: g => !g.has('mazeok') }, item('gloves', 'gloves', 16, 13)],
+    },
     clouds: {
       land: 'ash', music: 'fuji', flip: 1, onflip: flip2, hour, cloud: .3, sky: 1, fog: [30, 90], async intro(g) { await g.say('ff1'); }, wantFlip: g => { const y = g.hero.y; return y < 14 ? false : y < 20 ? day(g) : night(g); },
       rows: [
@@ -167,6 +240,43 @@ export const FUJI = {
       ],
       ents: { R: { id: 'lambF', spr: 'lamb', fun: 'f_lamb', fx: 'baa', pic: 'lamb' }, N: { id: 'balloonF', spr: g => 'balloon:' + g.toy('balloonF'), toy: 3, lines: ['ba1', 'ba2', 'ba3'], fun: 'ba3', fx: 'pump', pic: 'balloon:3' } },
       fixed: [...wide('cl', 'cloudpad', day, 8, 20, 22, i => [0, 1, 0][i]), ...wide('st', 'starpad', night, 7, 14, 16, i => [1, 0, 1][i]), ...A.banks([8.6, 10.6], [8.6, 5.6], null, 'bow')],
+    },
+    hut: {
+      land: 'lava', drop: .8, cliff: 6, slope: .16, music: 'dusk', flip: 1, onflip: flip2, hour: g => night(g) ? 21.2 : 17.6, ready: g => { if (!g.has('st3')) g.st.flags.night = true; }, cloud: .35, upAt: [8, 5], dark: g => .1, weather: [['none', 60], ['snow', 20]], async intro(g) { await g.say('hu_1'); },
+      tray: g => g.has('st3') ? tray(g) : [['ricebag', g.has('rice')], ['pail', g.has('pail')], ['greenleaf', g.has('gleaf')]], tick: (g, dt) => gusts(g, dt, { s: -1, c: '#ffd0c0', off: g => g.has('wallF2') }),
+      rows: [
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '#####...,,..r######',
+        '####....,,....#####',
+        '###..r..,,..*.r####',
+        '###.....,,......###',
+        '##..*..,,,,..r..###',
+        '##.r..,,..,,....###',
+        '###...,,...,,..r###',
+        '###..H..m..,,...###',
+        '####......O,,.r.###',
+        '###r...,,,,,....###',
+        '##....,,,,.....####',
+        '##..r..,,...r..####',
+        '###.....,,......###',
+        '####....,,..r..####',
+        '#####r..,,...######',
+        '########EE#########',
+      ],
+      ents: {
+        H: { id: 'hutF', w: 3, spr: 'hut', solid: true, shelter: 1, tall: 2.6, fx: 'knock', fun: 'hut1', duck: 1, glow: 1, pic: 'hut' }, m: { id: 'zz', hide: () => true, on: 'path' },
+        O: { id: 'lampH', glow: 1, deco: 'crystal', note: 4, spr: 'toro:on' },
+      },
+      fixed: [wall('wallF2', 8, 6, 'ftop', { need: g => g.has('st3'), wall: { look: 'lava', pitches: ['wind', 'phase'], seed: 44, hour: 18.6 } }),
+        { id: 'momo', npc: 'monkey', spr: 'monkey', x: 8, y: 13, w: 1, h: 1, act: async g => {
+          if (g.has('st3')) return g.say('hu_5'); if (!g.has('askmochi')) { await g.say('hu_2'); g.flag('askmochi'); g.partner = null; setTimeout(() => g.hint(), 300); return; } if (!FOOD.every(k => g.has(k))) { await g.say('hg1'); return void setTimeout(() => g.hint(), 250); }
+          await g.say('hu_3'); if (!await g.mini('mochi')) return; UI.reward2('mochi'); g.stick({ id: 'mochi', pic: 'mochi', px: g.hero.x, py: 1, pz: g.hero.y }); Sound.fx('crunch'); g.hero.actor.do('eat', 1.5); A.train.forEach(f => f.a && f.a.do('eat', 1.5)); await sleep(1300); await g.say('hu_4', 'hu_5'); await stamp(g, 3); } },
+        item('rice', 'ricebag', 13, 11, { hide: g => !g.has('askmochi') }), item('pail', 'pail', 3, 16, { hide: g => !g.has('askmochi') }), item('gleaf', 'greenleaf', 4, 9, { hide: g => !g.has('askmochi') })],
     },
     ftop: {
       land: 'ash', music: 'summit', hour: g => g.has('home') ? 6.9 : 21.6, cloud: .3, sky: 1, fog: [30, 90], ready: g => { if (!g.has('home')) g.st.flags.night = true; }, async intro(g) { await g.say('fg1'); },

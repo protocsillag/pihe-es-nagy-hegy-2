@@ -8,7 +8,8 @@ import { G } from './world.js';
 import { C } from './models.js';
 export const MINI = {}; const CLOSED = Symbol('closed'), NS = 'http://www.w3.org/2000/svg';
 export const Mini = { open: null };
-const btn = (cls, ic) => mk('btn ' + cls, svg(ic), 'button'), again1 = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
+export const btn = (cls, ic) => mk('btn ' + cls, svg(ic), 'button');
+export const again1 = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 const paint = c => C[c] || C.teal;
 
 export function playMini(name, opts = {}) {
@@ -45,17 +46,17 @@ export function playMini(name, opts = {}) {
     MINI[name](api, opts).then(async quiet => { if (quiet) return end(true); Sound.fx('win'); UI.confetti(box); await say('ok' + (1 + Math.random() * 4 | 0)); await sleep(300); end(true); }).catch(e => { if (e !== CLOSED) { console.error(e); end(true); } });
   });
 }
-const until = () => { let r; const p = new Promise(a => r = a); p.done = r; return p; };
-const pic = (n, how) => Icon.el(n, how);
+export const until = () => { let r; const p = new Promise(a => r = a); p.done = r; return p; };
+export const pic = (n, how) => Icon.el(n, how);
 
 /* ---- connect equal things (also used for the lightning wires) ---- */
-MINI.match = async (api, { rounds, wires }) => {
+MINI.match = async (api, { rounds, wires, right, line }) => {
   if (!Store.big) rounds = rounds.map(r => r.slice(0, 4)).map((r, i) => i ? r : r.slice(0, 3));
   for (let k = 0; k < rounds.length; k++) {
     api.pips(rounds.length, k); const items = rounds[k], fin = until(); let left = items.length, sel = null;
     const lines = document.createElementNS(NS, 'svg'); lines.setAttribute('class', 'lines');
-    const face = (n, side) => wires ? mk('plug ' + side, [], 'div') : pic(n), make = side => shuffle(items).map(n => { const f = face(n, side); if (wires) f.style.background = paint(n); return Object.assign(mk('card', f), { n }); }), L = make('l'), R = make('r');
-    api.root.replaceChildren(lines, mk('match', [mk('col', L), mk('col', R)])); const links = [];
+    const face = (n, side) => wires ? mk('plug ' + side, [], 'div')   : pic(side === 'r' && right ? right(n) : n, n.startsWith('hkid') && side === 'l' ? { head: 1 } : undefined), make = side => shuffle(items).map(n => { const f = face(n, side); if (wires) f.style.background = paint(n); return Object.assign(mk('card', f), { n }); }), L = make('l'), R = make('r');
+    api.root.replaceChildren(lines, mk('match m' + items.length, [mk('col', L), mk('col', R)])); const links = [];
     const mid = e => { const r = e.getBoundingClientRect(), q = api.root.getBoundingClientRect(); return [r.x + r.width / 2 - q.x, r.y + r.height / 2 - q.y]; };
     const col = n => paint((n.split(':')[1] || n).split('-')[0]);
     const seg = c => { const l = document.createElementNS(NS, 'line'); l.setAttribute('stroke', c); lines.append(l); return l; }, setl = (l, [a, b], [c, d]) => { l.setAttribute('x1', a); l.setAttribute('y1', b); l.setAttribute('x2', c); l.setAttribute('y2', d); };
@@ -63,7 +64,7 @@ MINI.match = async (api, { rounds, wires }) => {
     let live = null; const pick = e => { sel && sel.classList.remove('sel'); sel = e; e && e.classList.add('sel'); };
     const join = (a, b) => { if (live) { live.remove(); live = null; } if (!a || !b || a.dataset.off || b.dataset.off) return; if (a.n !== b.n) { api.no(b); pick(null); return; } const l = seg(col(a.n)); setl(l, mid(a), mid(b)); links.push([l, a, b]); a.dataset.off = b.dataset.off = 1; pick(null); api.ok(a); api.ok(b); if (wires) Sound.fx('volt'); a.classList.add('done'); b.classList.add('done'); if (!--left) fin.done(); };
     for (const [me, other] of [[L, R], [R, L]]) for (const e of me) api.drag(e, { drops: () => other, move: v => { live ??= seg(col(e.n)); const q = api.root.getBoundingClientRect(); setl(live, mid(e), [v.clientX - q.x, v.clientY - q.y]); }, drop: d => join(e, d), tap: () => { live && live.remove(); live = null; if (sel && other.includes(sel)) join(sel, e); else pick(e); } });
-    api.hint(() => L.find(e => !e.dataset.off)); if (!k) { api.ask(wires ? 'ivolt' : 'q_match'); api.demo(L[0], R.find(r => r.n === L[0].n)); } await fin; await api.sleep(700);
+    api.hint(() => L.find(e => !e.dataset.off)); if (!k) { api.ask(line || (wires ? 'ivolt' : 'q_match')); api.demo(L[0], R.find(r => r.n === L[0].n)); } await fin; await api.sleep(700);
   }
   api.pips(rounds.length, rounds.length);
 };

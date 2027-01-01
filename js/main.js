@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { Icon, svg } from './icon.js';
 import { Sound } from './audio.js';
 import { Mini } from './mini.js';
+import './mini2.js';
 import { HILLS, hill } from './hills/index.js';
 import { FUR } from './kit.js';
 import { A } from './alive.js';

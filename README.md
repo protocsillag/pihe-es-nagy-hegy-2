@@ -2,7 +2,7 @@
 
 3D mászós mesejáték kisgyerekeknek, telefonra és tabletre, magyar és angol hanggal. Pihe a Kékesre, a Fudzsira, a Kilimandzsáróra és a K2-re mászik fel, egy baráttal, akit a gyerek rajzol.
 
-Ez a **második kör** állapota, tesztelésre. A harmadik kör (több hegymászás és több feladvány a hegyek közepén) készül.
+Ez a **harmadik kör** állapota. Mindhárom új hegyen három-három új szint van az alja és a csúcs között: sziklafalak, amiket kapaszkodóról kapaszkodóra kell megmászni, libegő, guruló kövek, szél, összegyűjthető felszerelés és nyolc új feladvány.
 
 ## Kipróbálás
 

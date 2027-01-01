@@ -1,5 +1,11 @@
 /* Kilimanjaro: the river is gone. A baby elephant to ride, water in her trunk, and everything it touches grows or freezes. */
 import { G, UI, Sound, cheer, plant, seeWay, sleep, A, Store } from './common.js';
+import { item, take, roller, gusts, pusher, wall } from '../high.js';
+const nf = (g, ...k) => k.filter(x => g.has(x)).length, WOOD = ['wood1', 'wood2', 'wood3'], ICE = ['axe1', 'axe2', 'spikes'], close = (g, re) => g.ents.filter(e => re.test(e.id) && !e.gone).sort((a, b) => Math.hypot(a.px - g.hero.x, a.pz - g.hero.y) - Math.hypot(b.px - g.hero.x, b.pz - g.hero.y))[0];
+/* an elephant cannot climb: she is hauled up afterwards */
+const haul = async g => { await g.say('bb4'); while (!await g.mini('pull', { who: 'elephant' })) await sleep(200); Sound.fx('trumpet'); await g.say('bb5'); };
+/* a dry bud: water it, and it grows a vine */
+const bud = (n, x, y, o = {}) => ({ id: 'bud' + n, icon: 'drop', spr: g => g.has('V' + n) ? 'sprout:1' : 'sprout', tall: 1.3, x, y, w: 1, h: 1, solid: true, can: g => !!A.mount && !g.has('V' + n), async use(e, g) { if (!await A.spray(e)) return; const k = 'w_bud' + n, c = g.st.flags[k] = (g.st.flags[k] || 0) + 1; e.hop = .5; Sound.fx('chime', c * 2); if (c < n3()) return; g.st.flags['V' + n] = true; g.burst(e.px, e.py + 1, e.pz, ['#7ed66f', '#f571a5', '#ffe169'], 50, 1); take(g, e, 'vine' + n, 'vine'); } });
 const flows = g => g.has('flows'), n3 = () => Store.big ? 2 : 1;
 const pool = (id, spr = 'puddle', o = {}) => ({ id, pool: 1, icon: 'drop', solid: true, spr, tall: .8, can: g => !!A.mount && (g.st.water || 0) < 3, use: async (e, g) => { await A.suck(e, o.c); g.st.flags.sucked = true; g.refresh(); if (o.then) o.then(e, g); }, ...o });
 /* something thirsty: after enough sprays the flag is set and it changes */
@@ -7,14 +13,18 @@ const thirst = (id, flag, spr, o = {}) => ({ id, icon: 'drop', spr: g => g.has(f
 const bed = { id: 'bed', hide: () => true, on: g => flows(g) ? 'water' : 'path' }, ford = (x, y, h) => ({ id: 'ford' + y, under: 1, keep: 1, solid: false, spr: 'leafbridge:' + h, x, y, w: 2, h, deck: .12, lift: .02, hide: g => !flows(g) });
 const river = (g, on = 1) => { if (!flows(g) || Math.random() > .3) return; };
 export const KILI = {
-  id: 'kili', v: 2, name: ['Kilimandzsáró', 'Kilimanjaro'], height: '5895 m', line: 'k_kili', start: 'savanna', order: ['savanna', 'gorge', 'moor', 'icefield', 'glacier'], tint: '#ffd35a', win: ['win_kili'], ride: 'snow', gear: [],
-  mount: g => g.has('ride'), swarm: g => flows(g) && g.has('flower') && !['icefield', 'glacier'].includes(g.map.name) ? 'flower' : null,
-  extra: [{ id: 'r1', pic: 'sled', say: 'rideend' }, { id: 'r2', pic: 'starpad', say: 'rd3' }, { id: 'r3', pic: 'garland:on', say: 'rd5' }],
+  id: 'kili', v: 3, name: ['Kilimandzsáró', 'Kilimanjaro'], height: '5895 m', line: 'k_kili', start: 'savanna', order: ['savanna', 'gorge', 'moor', 'barranco', 'camp', 'icefield', 'scree', 'glacier'], tint: '#ffd35a', win: ['win_kili'], ride: 'snow', far: ['#8a7a5c', '#8f8a90', '#9aa2c4'], gear: [],
+  migrate(st) { const o = ['savanna', 'gorge', 'moor']; if (!o.includes(st.map)) { st.map = 'barranco'; st.x = st.y = null; } for (const k of ['ice1', 'ice2', 'flows', 'flower', 'toots', 'sawplug', 'won', 'w_crack1', 'w_crack2', 'seen_icefield', 'seen_glacier']) delete st.flags[k]; },
+  mount: g => g.has('ride'), swarm: g => flows(g) && g.has('flower') && !['barranco', 'camp', 'icefield', 'scree', 'glacier'].includes(g.map.name) ? 'flower' : null,
+  extra: [{ id: 'edel', pic: 'edelweiss', say: 'cl2' }, { id: 'edel3', pic: 'medal', say: 'cl10' }, { id: 'r1', pic: 'sled', say: 'rideend' }, { id: 'r2', pic: 'starpad', say: 'rd3' }, { id: 'r3', pic: 'garland:on', say: 'rd5' }],
   goals: [
     { done: g => g.has('asked'), map: 'savanna', to: 'giraffe', hint: 'way' }, { done: g => g.has('ride'), map: 'savanna', to: 'zuri', hint: 'way' }, { done: g => g.has('sucked'), map: 'savanna', to: 'pudS', hint: 'zb2' }, { done: g => g.has('gate'), map: 'savanna', to: 'thorn', hint: 'zb3' },
     { done: g => g.has('leaf1'), map: 'gorge', to: 'sp1', hint: 'zb3' }, { done: g => g.has('cool'), map: 'gorge', to: 'lion', hint: 'zc1' }, { done: g => g.has('bow'), map: 'gorge', to: 'bank0', hint: 'rb1' },
     { done: g => (g.st.flags.clouds || 0) >= 4, map: 'moor', to: g => g.ents.filter(e => e.id === 'cloudling' && !e.gone).sort((a, b) => Math.hypot(a.px - g.hero.x, a.pz - g.hero.y) - Math.hypot(b.px - g.hero.x, b.pz - g.hero.y))[0], hint: 'zd1' }, { done: g => g.has('leaf2'), map: 'moor', to: 'sp2', hint: 'zb3' },
+    { done: g => g.has('askvine'), map: 'barranco', to: 'suri', hint: 'way' }, { done: g => g.has('vine1'), map: 'barranco', to: 'bud1', hint: 'bb6' }, { done: g => g.has('vine2'), map: 'barranco', to: g => g.ents.find(e => e.id === (g.has('bz') ? 'bud2' : 'bz')), hint: 'bb6' }, { done: g => g.has('vine3'), map: 'barranco', to: 'suri', hint: 'bb2' }, { done: g => g.has('wallZ1'), map: 'barranco', to: 'wallZ1', hint: 'bb3' },
+    { done: g => g.has('tentok'), map: 'camp', to: 'tentspot', hint: 'ca1' }, { done: g => nf(g, ...WOOD) > 2, map: 'camp', to: g => close(g, /^wood/), hint: 'ca2' }, { done: g => g.has('slept'), map: 'camp', to: 'campfire', hint: 'ca3' },
     { done: g => g.has('ice1'), map: 'icefield', to: 'crack1', hint: 'ze2' }, { done: g => g.has('ice2'), map: 'icefield', to: 'crack2', hint: 'ze2' },
+    { done: g => g.has('askice'), map: 'scree', to: 'pip', hint: 'way' }, { done: g => g.has('axe1') && g.has('axe2'), map: 'scree', to: g => !g.has('axe1') ? close(g, /^axe1/) : g.ents.find(e => e.id === (g.has('bi') ? 'axe2' : 'bi')), hint: 'sc2' }, { done: g => g.has('spikes'), map: 'scree', to: 'pip', hint: 'sc4' }, { done: g => g.has('wallZ2'), map: 'scree', to: 'wallZ2', hint: 'sc3' },
     { done: g => flows(g), map: 'glacier', to: 'plug', hint: 'zf2' }, { done: g => g.has('won'), map: 'glacier', to: 'pole', hint: 'way' },
   ],
   async opening(g) { if (g.kid && !g.kid.met) await g.say('dot1', 'dot2', 'dot3', 'dot4'); },
@@ -134,8 +144,74 @@ export const KILI = {
       },
       fixed: [{ id: 'lb2', under: 1, solid: g => !g.has('leaf2'), spr: 'leafbridge:3', x: 8, y: 6, w: 2, h: 3, deck: .12, lift: 0, hide: g => !g.has('leaf2') }, pool2(12, 18)],
     },
+    barranco: {
+      land: 'heath', cliff: 7, slope: .18, music: 'kili', time: [8.5, 12], cloud: .5, upAt: [8, 6], weather: [['none', 60]], async intro(g) { await g.say('bb6'); },
+      tray: g => [1, 2, 3].map(i => ['vine', g.has('vine' + i)]),
+      rows: [
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '####t...,,...t#####',
+        '###.....,,....f.###',
+        '##..r..,,,,.....t##',
+        '#t....,,..,,..*..##',
+        '##...,,....,,....##',
+        '#...,,..M...,,.t..#',
+        '#t..,,......,,....#',
+        '##..,,,..f.,,,..t##',
+        '#....,,,..,,,......#',
+        '##.r..,,,,,,...vvv##',
+        '#t.....,,,.....v..##',
+        '##..t..,,,.....v..##',
+        '#....p..,,.....v..##',
+        '##......,,..f..vvv##',
+        '###*...,,,,....r.###',
+        '####t...,,...t#####',
+        '########EE#########',
+      ],
+      ents: {
+        p: pool('pudZ', 'puddle'),
+        M: { id: 'suri', npc: 'meerkat', spr: 'meerkat', size: 1.25, act: async g => { if (nf(g, 'vine1', 'vine2', 'vine3') > 2) return g.say('bb3'); if (!g.has('askvine')) { await g.say('bb1'); g.flag('askvine'); g.partner = null; setTimeout(() => g.hint(), 300); return; } if (g.has('vine3')) return g.say('bb6'); await g.say('bb2'); if (!await g.mini('pattern', { rounds: Store.big ? 4 : 3 })) return; take(g, g.ents.find(e => e.id === 'suri'), 'vine3', 'vine'); await sleep(500); await cheer(g); if (nf(g, 'vine1', 'vine2', 'vine3') > 2) await g.say('bb3'); } },
+      },
+      fixed: [wall('wallZ1', 8, 7, 'camp', { need: g => nf(g, 'vine1', 'vine2', 'vine3') > 2, after: haul, wall: { look: 'heath', pitches: ['plain', 'critter', 'crumble'], seed: 7 } }), bud(1, 3, 11), ...pusher('bz', 13, 18, [[15, 18]]), bud(2, 17, 18)],
+    },
+    camp: {
+      land: 'heath', slope: .14, drop: .8, music: 'dusk', hour: g => g.has('slept') ? 6.8 : g.has('fireok') ? 21.4 : g.has('tentok') ? 19.1 : 17.8, cloud: .3, weather: [['glow', 60]], async intro(g) { await g.say('ca1'); },
+      tray: g => g.has('fireok') ? [] : WOOD.map(k => ['wood', g.has(k)]),
+      rows: [
+        '########XX#########',
+        '########,,#########',
+        '####t...,,..t######',
+        '###.....,,....t####',
+        '##..r..,,,...*..###',
+        '##.....,,......r###',
+        '#t...,,,,,,.....###',
+        '##..,,,..,,,...t###',
+        '##.,,,.....,,...###',
+        '###,,.C+..F.,,..###',
+        '##.,,.......,,.r###',
+        '##..,,.....,,...###',
+        '#t...,,,.,,,...t###',
+        '##.r...,,,....f.###',
+        '##......,,......###',
+        '###.*...,,..r..####',
+        '####t...,,...t#####',
+        '########EE#########',
+      ],
+      ents: {
+        C: { id: 'tentspot', icon: 'paw', w: 2, spr: g => g.has('tentok') ? 'tentRed' : 'tentbag', tall: 1.8, solid: true, glow: 1, fun: 'f_tent', fx: 'snore', pic: 'tentRed', say: 'f_tent', can: g => !g.has('tentok'), act: async g => { await g.say('ca1'); if (!await g.mini('tent')) return; const e = g.ents.find(e => e.id === 'tentspot'); g.flag('tentok'); g.show(e); g.burst(e.px, e.py + 1, e.pz, ['#ffe169', '#fff'], 40, 1); g.stick(e); await cheer(g); await g.say('ca2'); setTimeout(() => g.hint(), 300); } },
+        F: { id: 'campfire', icon: 'paw', spr: g => g.has('fireok') ? 'fire' : 'wood', glow: 1, tall: 1, solid: true, can: g => g.has('tentok') && !g.has('slept'), fun: 'f_fire', fx: 'puff', pic: 'fire', say: 'f_fire', act: async g => {
+          if (nf(g, ...WOOD) < 3) { await g.say('ca2'); return void setTimeout(() => g.hint(), 250); } const e = g.ents.find(e => e.id === 'campfire'); if (!g.has('fireok')) { Sound.fx('puff'); g.flag('fireok'); g.show(e); g.stick(e); g.burst(e.px, e.py + .6, e.pz, ['#ff7a2f', '#ffd84a', '#fff'], 50, 1); await cheer(g); g.shot = { kind: 'see', x: e.px - .6, y: e.py, z: e.pz, d: 7, h: 1.6, up: 3.6, ox: 0 }; await sleep(1500); }
+          await g.say('ca3'); if (!await g.mini('stars')) return; await g.say('ca4'); await UI.fade(true); Sound.fx('yawn'); await sleep(700); Sound.fx('snore'); g.shot = null; g.flag('slept'); g.hr = 5.6; await sleep(700); g.cut = true; await UI.fade(false); Sound.fx('chirp'); g.hero.actor.do('yawn', 1.6); g.shot = { kind: 'wide', t: 0 }; await sleep(1500); await g.say('ca5'); g.shot = null; await cheer(g); } },
+      },
+      fixed: [...[['wood1', 14, 6], ['wood2', 3, 12], ['wood3', 12, 14]].map(([k, x, y]) => item(k, 'wood', x, y, { hide: g => !g.has('tentok') })), { id: 'campgate', x: 8, y: 2, w: 2, h: 1, spr: null, when: g => !g.has('slept'), zone: async g => { await g.say('hg1'); g.hero.slide = [g.hero.x, g.hero.y + 1.2]; await sleep(450); setTimeout(() => g.hint(), 200); } }],
+    },
     icefield: {
-      land: 'snow', music: 'ice', time: [9, 14], cloud: .5, weather: [['none', 40], ['snow', 30]], async intro(g) { await g.say('ze1'); },
+      land: 'glacier', slope: .3, music: 'ice', time: [9, 14], cloud: .5, weather: [['none', 40], ['snow', 30]], async intro(g) { await g.say('ze1'); },
       rows: [
         '########XX#########',
         '########,,#########',
@@ -166,6 +242,40 @@ export const KILI = {
         i: { id: 'iglooA', spr: g => 'igloo:' + g.toy('iglooA'), toy: 3, w: 1, lines: ['f_penguin', 'f_penguin', 'f_penguin'], hide: () => true, on: 'grass' }, p: { id: 'penguinA', time: 2.4, slide: 2, spr: 'penguin', fun: 'f_penguin', fx: 'ice', spark: 'snow', pic: 'penguin' }, d: { id: 'snowmanA', spr: 'snowman', fx: 'snow', fun: 'f_penguin', hide: () => true, on: 'grass' },
       },
       fixed: [['ice1', 13], ['ice2', 6]].map(([f, y]) => ({ id: 'ib' + y, under: 1, solid: g => !g.has(f), spr: 'icebridge:3', x: 8, y, w: 2, h: 3, deck: .1, lift: 0, hide: g => !g.has(f) })),
+    },
+    scree: {
+      land: 'glacier', cliff: 6, slope: .3, music: 'ice', time: [7, 9], cloud: .4, upAt: [8, 5], weather: [['snow', 40], ['none', 30]], async intro(g) { await g.say('sc1'); },
+      tray: g => [['axe', g.has('axe1')], ['axe', g.has('axe2')], ['spikes', g.has('spikes')]],
+      rows: [
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '###################',
+        '####R...,,...R#####',
+        '###.....,,......###',
+        '##..*...,,..R....##',
+        '#t......,,.......t#',
+        '##.R...,,,....R..##',
+        '#.....,,,........##',
+        '##...,,,..R..vvvvv#',
+        '#t...,,......v...##',
+        '##.R.,,,.....v...##',
+        '#......,,,...v..t##',
+        '##.......,,..vvvvv#',
+        '#t..R....,,....R..#',
+        '##......,,,..R...##',
+        '##.....,,,......t##',
+        '###.R..,,..P...####',
+        '###*...,,.....t####',
+        '####t..,,,..t#####',
+        '########EE#########',
+      ],
+      ents: { P: { id: 'pip', npc: 'penguin', spr: 'penguin', size: 1.2, act: async g => { if (ICE.every(k => g.has(k))) return g.say('sc3'); if (!g.has('askice')) { await g.say('sc2'); g.flag('askice'); g.partner = null; setTimeout(() => g.hint(), 300); return; } if (g.has('spikes')) return g.say('sc2'); await g.say('sc4'); if (!await g.mini('memory', { items: ['spikes', 'axe', 'fish', 'mitten'].slice(0, Store.big ? 4 : 3).concat(Store.big ? ['hat', 'goggles'] : []) })) return; take(g, g.ents.find(e => e.id === 'pip'), 'spikes', 'spikes'); await sleep(500); await cheer(g); if (ICE.every(k => g.has(k))) await g.say('sc3'); } } },
+      fixed: [wall('wallZ2', 8, 6, 'glacier', { need: g => ICE.every(k => g.has(k)), before: g => g.say('sc3'), after: haul, wall: { look: 'ice', pitches: ['ice', 'wind', 'ice'], seed: 21 } }),
+        item('axe1', 'axe', 3, 13), ...pusher('bi', 11, 14, [[13, 14]], 'ice'), item('axe2', 'axe', 15, 14),
+        ...[[4.5, 3.6], [8.5, 4.4], [11.5, 3.9]].map(([x, e]) => roller(x, 8, 22, 'rockSnow', { every: e, say: 'sc1', dust: '#ffffff', bits: ['#ffffff', '#bfe4ff'] }))],
     },
     glacier: {
       land: 'snow', music: 'summit', time: [6.6, 9], span: 220, cloud: .3, sky: 1, fog: [30, 90], weather: [['none', 40], ['snow', 30]], async intro(g) { await g.say('ki_top'); },

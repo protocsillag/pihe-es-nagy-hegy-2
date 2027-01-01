@@ -12,7 +12,7 @@ import { A } from './alive.js';
 import { Art } from './draw.js';
 const hu = () => Store.set.lang === 'hu', L = (a, b) => hu() ? a : b, line = id => LINES[id][hu() ? 1 : 2], again1 = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 export function subtitle(id) { const s = $('sub'); if (!id || !Store.set.subs) return s.classList.remove('on'); s.textContent = line(id); s.classList.add('on'); }
-const face = who => who === 'pihe' ? G.lookName() : who === 'owl' ? 'guide' : who === 'hkid' ? 'hkid:' + ({ button: 'red', roly: 'yellow', snooze: 'blue', brave: 'green', tiny: 'purple' }[A.loud] || 'red') : who === 'moon' ? 'moonbig' : who;
+const face = who => who === 'pihe' ? G.lookName() : who === 'owl' ? 'guide' : who === 'hkid' ? 'hkid:' + ({ button: 'red', roly: 'yellow', snooze: 'blue', brave: 'green', tiny: 'purple' }[A.loud] || 'red') : who === 'moon' ? 'moonbig' : who === 'mole' ? 'moleA' : who;
 const btn = (cls, ...kids) => mk('btn ' + cls, kids.map(k => typeof k === 'string' ? svg(k) : k), 'button');
 const speakSub = id => { subtitle(id); return Sound.speak(id).then(ok => { if (ok) subtitle(null); return ok; }); };
 
@@ -21,8 +21,10 @@ export const UI = {
   /* the wardrobe: twelve stars buy everything, the rest is for meals in the hut. One thing per slot can be worn */
   clothes: [{ id: 'flowers', slot: 'head', cost: 1 }, { id: 'bow', slot: 'head', cost: 1 }, { id: 'beanie', slot: 'head', cost: 1 }, { id: 'shades', slot: 'eyes', cost: 1 }, { id: 'crown', slot: 'head', cost: 2 }, { id: 'wizard', slot: 'head', cost: 2 }, { id: 'scarf', slot: 'neck', cost: 2 }, { id: 'cape', slot: 'back', cost: 2 }],
   hud(pop) {
-    if (!G.map || !G.kid) return; const g = G.hill.gear; $('bagbtn').style.display = g.length ? '' : 'none'; $('bagdots').replaceChildren(...g.map(([f]) => mk('bagdot' + (G.has(f) ? ' on' : '')))); $('starn').textContent = G.purse(); if (pop) again1($('stars'), 'yay'); UI.alt();
+    if (!G.map || !G.kid) return; const g = G.hill.gear; $('bagbtn').style.display = g.length ? '' : 'none'; $('bagdots').replaceChildren(...g.map(([f]) => mk('bagdot' + (G.has(f) ? ' on' : '')))); $('starn').textContent = G.purse(); if (pop) again1($('stars'), 'yay'); UI.alt(); UI.tray();
   },
+  /* what has to be gathered here: grey until it is found */
+  tray() { const t = $('tray'), L = G.map.tray && !G.demo ? G.map.tray(G) : null, k = L ? JSON.stringify(L) + G.map.name : ''; if (k === UI.trayK) return; UI.trayK = k; t.classList.toggle('on', !!(L && L.length)); document.body.classList.toggle('hastray', !!(L && L.length)); if (L) t.replaceChildren(...L.map(([pic, on]) => mk(on ? 'got' : '', Icon.el(pic)))); },
   /* the little mountain that shows how high she is */
   alt() { const n = G.hill.order.length, i = G.hill.order.indexOf(G.map.name), k = clamp((i + (1 - G.hero.y / G.map.h)) / (n - .3)); $('altdot').style.bottom = 6 + k * 78 + '%'; },
   mode() { document.body.classList.toggle('busy', G.busy > 0); if (G.busy) { G.joy = null; UI.action(null); G.near = null; $('bubble').classList.remove('on'); } },
@@ -82,7 +84,7 @@ export const UI = {
     if (!quiet && G.demo) Sound.music('title'); if (!quiet) speakSub(G.kid.o0 ? (G.kid.w0 ? 'w4' : 'owl0') : 'owl0'); G.kid.o0 = 1; G.kid.w0 = 0;
   },
   async play(h, fresh) {
-    Sound.load(Store.set.lang).catch(() => { }); await UI.fade(true); subtitle(null); const k = G.kid; k.last = h.id; const old = k.hills[h.id]; await Art.load(); if (old && h.v && old.v !== h.v) { k.bonus += old.stars.length; delete k.hills[h.id]; } if (fresh || !k.hills[h.id]) k.hills[h.id] = G.fresh(h); G.demo = false; G.hill = h; G.st = { ...G.fresh(h), ...k.hills[h.id] }; k.hills[h.id] = G.st; if (!h.order.includes(G.st.map)) { G.st.map = h.order[h.order.length - 1]; G.st.x = null; } G.shot = null; G.dressed = ''; G.busy = 0; G.bow = null; UI.show(null); UI.faceOf = null; const first = !G.st.flags.begun; Sound.opt.first = ['h_up', 'star1', 'ok1', 'ok2', 'ok3', 'ok4']; G.enter(G.st.map, G.st.x != null ? 'load' : 'down'); G.paused = false; UI.mode(); await UI.fade(false);
+    Sound.load(Store.set.lang).catch(() => { }); await UI.fade(true); subtitle(null); const k = G.kid; k.last = h.id; const old = k.hills[h.id]; await Art.load(); if (old && h.v && old.v !== h.v) { if (h.migrate && old.v === 2) { h.migrate(old); old.v = h.v; } else { k.bonus += old.stars.length; delete k.hills[h.id]; } } if (fresh || !k.hills[h.id]) k.hills[h.id] = G.fresh(h); G.demo = false; G.hill = h; G.st = { ...G.fresh(h), ...k.hills[h.id] }; k.hills[h.id] = G.st; if (!h.order.includes(G.st.map)) { G.st.map = h.order[h.order.length - 1]; G.st.x = null; } G.shot = null; G.dressed = ''; G.busy = 0; G.bow = null; UI.show(null); UI.faceOf = null; const first = !G.st.flags.begun; Sound.opt.first = ['h_up', 'star1', 'ok1', 'ok2', 'ok3', 'ok4']; G.enter(G.st.map, G.st.x != null ? 'load' : 'down'); G.paused = false; UI.mode(); await UI.fade(false);
     if (first) { G.st.flags.begun = true; G.st.flags['seen_' + G.st.map] = true; G.scene(async g => { G.shot = { kind: 'wide', t: 0 }; G.cut = true; const s = g.map.intro(g); await sleep(2600); await s; G.shot = null; if (h.opening) await h.opening(g); if (!Art.has('pal')) { await A.firka(); g.shot = null; } if (g.kid) g.kid.met = true; g.save(); }).then(() => setTimeout(() => G.hint(), 500)); } else if (!Art.has('pal')) G.scene(async g => { await A.firka(); });
   },
   /* straight onto the sled, whenever a mountain has been climbed */
