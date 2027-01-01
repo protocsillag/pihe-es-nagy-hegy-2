@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Pihe és a négy hegy</title>
+<meta name="claude:search" content="A gentle 3D adventure game for small children who cannot read yet. Pihe, a fluffy lilac pup, climbs Kékes, Fuji, Kilimanjaro and K2, together with a friend the child draws, who comes alive and walks along. Finger-drawn rainbow paths, drawn snowflakes and lanterns, four long stories, a sticker album and a sled run that changes every time. For phone and tablet, with Hungarian and English voices, an easier and a harder mode, and separate saves for three children.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7cc0f5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon/apple-touch-icon.png">
+<link rel="icon" href="icon/icon-192.png">
+<script>window.PWA = true;</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="atscreen">
+<canvas id="game"></canvas>
+<div id="flash"></div>
+<div id="shade"></div>
+<div id="top"><div id="left"><button id="bagbtn" class="btn" aria-label="Hátizsák / Backpack"><div id="bagdots"></div></button><button id="albtn" class="btn" aria-label="Matricás album / Sticker album"></button></div><div id="right"><button id="stars" aria-label="Csillagok, ruhák / Stars, clothes"><span id="starn">0</span></button><button class="btn" id="gearbtn" aria-label="Beállítások / Settings"></button></div></div>
+<div id="alt"><svg viewBox="0 0 40 90" aria-hidden="true"><path d="M20 3 L37 87 H3 Z" fill="#8fb0dc" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M20 4 L27 38 L22 33 L18 40 L13.5 36 Z" fill="#fff"/></svg><i id="altdot"></i></div>
+<div id="joy"><div id="nub"></div></div>
+<button id="hint" aria-label="Segítség / Help"></button>
+<button id="act" aria-label="OK"></button>
+<button id="flip" aria-label="Nappal és éjszaka / Day and night"></button><div id="drops"></div>
+<button id="edge" aria-label="Arra / That way"><svg viewBox="0 0 24 24"><path d="M5 4l14 8-14 8 4-8z" fill="currentColor" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
+<div id="bubble"></div>
+<div id="talk"><div id="face"></div><div id="words"><div id="name"></div><div id="text"></div></div><div id="more"></div></div>
+<div id="title" class="screen">
+  <h1 id="logo"></h1>
+  <div id="starts"><button class="btn huge green" id="play" aria-label="Játék / Play"></button></div>
+  <div class="langs"><button class="lang" data-lang="hu"><span>Magyar</span></button><button class="lang" data-lang="en"><span>English</span></button><button class="btn round" id="tset" aria-label="Beállítások / Settings"></button></div>
+</div>
+<div id="kids" class="screen veil"><button class="btn round" id="kback" aria-label="Vissza / Back"></button><div id="kidlist"></div><div id="kidpick"></div></div>
+<div id="hills" class="screen veil"><div class="hbar"><button id="hwho" aria-label="Ki játszik? / Who is playing?"></button><span class="grow"></span><button id="hstar" aria-label="Csillagok, ruhák / Stars, clothes"></button><button class="btn round" id="hdraw" aria-label="Rajz / Draw"></button><button class="btn round" id="halbum" aria-label="Album"></button><button class="btn round" id="hset" aria-label="Beállítások / Settings"></button></div><div id="hillist"></div></div>
+<div id="album" class="screen"><div class="abar"><div id="atabs"></div><button class="btn round green" id="aback" aria-label="OK"></button></div><div id="acount"></div><div id="apage" class="scroll"></div></div>
+<div id="ui"></div>
+<div id="bagbox"><div class="panel"><div id="bagitems"></div><button class="btn green wide" id="closebag" aria-label="OK"></button></div></div>
+<div id="settings"><div class="panel scroll">
+  <div class="langs"><button class="lang" data-lang="hu"><span>Magyar</span></button><button class="lang" data-lang="en"><span>English</span></button></div>
+  <div class="toggles"><button class="btn" id="t-voice"><span data-w="voice"></span></button><button class="btn" id="t-music"><span data-w="music"></span></button><button class="btn" id="t-subs"><span data-w="subs"></span></button></div>
+  <button class="btn wide" id="home"><span data-w="home"></span></button>
+  <button class="btn wide" id="kidsb"><span data-w="kidsb"></span></button>
+  <button class="btn wide" id="sizeb"><span data-w="size"></span></button>
+  <button class="btn wide hold" id="reset"><span data-w="reset"></span></button>
+  <button class="btn wide hold" id="gone"><span data-w="gone"></span></button>
+  <button class="btn green wide" id="closeset" aria-label="OK"></button>
+</div></div>
+<div id="sub"></div>
+<div id="fade"></div>
+<div id="nogl">Ehhez a játékhoz újabb böngésző kell. / This game needs a newer browser.</div>
+<div id="boot"><b>Pihe</b></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

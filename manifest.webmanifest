@@ -1,0 +1,33 @@
+{
+ "name": "Pihe és a négy hegy",
+ "short_name": "Pihe",
+ "lang": "hu",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#7cc0f5",
+ "theme_color": "#7cc0f5",
+ "icons": [
+  {
+   "src": "icon/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
